@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Image Compressor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        --bg: #f4f6f3;
+        --surface: #ffffff;
+        --surface-2: #eef1ec;
+        --ink: #17211a;
+        --ink-soft: #55635a;
+        --line: #d9dfd8;
+        --accent: #0e7a4f;
+        --accent-strong: #0a5f3d;
+        --accent-soft: #e2f2e9;
+        --warn: #b3540a;
+        --warn-soft: #fbeedd;
+        --danger: #b3261e;
+        --shadow: 0 10px 30px rgba(23, 33, 26, 0.08);
+        --radius: 16px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101512;
+          --surface: #1a211c;
+          --surface-2: #232b25;
+          --ink: #e8efe9;
+          --ink-soft: #9db0a2;
+          --line: #334036;
+          --accent: #3ecf8e;
+          --accent-strong: #6fe3ab;
+          --accent-soft: #173528;
+          --warn: #f0a35e;
+          --warn-soft: #3a2a16;
+          --danger: #ff8a80;
+          --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+        line-height: 1.45;
+      }
+      .wrap { max-width: 960px; margin: 0 auto; padding: 20px 16px 48px; }
+      h1 { font-size: clamp(1.6rem, 5vw, 2.3rem); font-weight: 800; letter-spacing: -0.02em; margin: 6px 0 6px; }
+      .lede { color: var(--ink-soft); margin: 0 0 20px; font-size: 1rem; max-width: 60ch; }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace; }
+
+      /* Drop zone */
+      .drop {
+        border: 2px dashed var(--line);
+        border-radius: var(--radius);
+        background: var(--surface);
+        padding: 34px 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: border-color .15s, background .15s, transform .15s;
+      }
+      .drop:hover, .drop:focus-visible { border-color: var(--accent); outline: none; }
+      .drop.dragging { border-color: var(--accent); background: var(--accent-soft); transform: scale(1.005); }
+      .drop .big { font-size: 1.15rem; font-weight: 700; margin: 10px 0 4px; }
+      .drop .small { color: var(--ink-soft); font-size: .9rem; margin: 0; }
+      .drop .formats { margin-top: 12px; font-size: .78rem; letter-spacing: .04em; color: var(--ink-soft); text-transform: uppercase; font-weight: 600; }
+      .drop-icon { width: 46px; height: 46px; margin: 0 auto; color: var(--accent); }
+      .btn {
+        appearance: none; border: 0; border-radius: 10px; cursor: pointer;
+        font: inherit; font-weight: 700; padding: 8px 16px;
+        background: var(--accent); color: #fff;
+        display: inline-flex; align-items: center; gap: 8px; justify-content: center;
+      }
+      @media (prefers-color-scheme: dark) { .btn { color: #0b1510; } }
+      .btn:hover { background: var(--accent-strong); }
+      .btn.ghost { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+      .btn.ghost:hover { border-color: var(--accent); color: var(--accent-strong); }
+      .btn.small { padding: 6px 12px; font-size: .88rem; border-radius: 8px; }
+      .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+      /* Settings */
+      .panel {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 18px; margin-top: 18px; box-shadow: var(--shadow);
+      }
+      .panel h2 { font-size: .95rem; margin: 0 0 14px; font-weight: 800; letter-spacing: .01em; }
+      .settings { display: grid; grid-template-columns: 1fr; gap: 18px; }
+      @media (min-width: 720px) { .settings { grid-template-columns: 1.4fr 1fr 1fr; } }
+      .field label { display: block; font-size: .82rem; font-weight: 700; color: var(--ink-soft); margin-bottom: 8px; }
+      .field .val { color: var(--ink); font-weight: 800; }
+      input[type="range"] { width: 100%; accent-color: var(--accent); height: 2.25rem; padding: 0; }
+      .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+      .seg button {
+        border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+        border-radius: 999px; padding: 6px 14px; font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer;
+      }
+      .seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+      @media (prefers-color-scheme: dark) { .seg button[aria-pressed="true"] { color: #0b1510; } }
+      .hint { font-size: .8rem; color: var(--ink-soft); margin-top: 6px; }
+
+      /* Summary bar */
+      .summary {
+        display: none; margin-top: 18px; background: var(--accent-soft); border: 1px solid var(--line);
+        border-radius: var(--radius); padding: 14px 18px;
+        flex-wrap: wrap; gap: 10px 22px; align-items: center;
+      }
+      .summary.show { display: flex; }
+      .summary .stat { font-size: .92rem; }
+      .summary .stat b { font-size: 1.05rem; }
+      .summary .spacer { flex: 1; }
+      .saved-pill {
+        background: var(--accent); color: #fff; font-weight: 800; border-radius: 999px; padding: 4px 12px; font-size: .9rem;
+      }
+      @media (prefers-color-scheme: dark) { .saved-pill { color: #0b1510; } }
+
+      /* File list */
+      .files { margin-top: 18px; display: grid; gap: 12px; }
+      .file {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 12px; display: grid; grid-template-columns: 72px 1fr; gap: 14px; align-items: center;
+        box-shadow: var(--shadow);
+      }
+      @media (min-width: 640px) { .file { grid-template-columns: 84px 1fr auto; } }
+      .thumb {
+        width: 72px; height: 72px; border-radius: 10px; object-fit: cover; background: var(--surface-2);
+        border: 1px solid var(--line); cursor: zoom-in;
+      }
+      @media (min-width: 640px) { .thumb { width: 84px; height: 84px; } }
+      .fname { font-weight: 700; font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+      .fmeta { color: var(--ink-soft); font-size: .82rem; margin-top: 2px; }
+      .sizes { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; font-size: .88rem; align-items: center; }
+      .sizes .arrow { color: var(--ink-soft); }
+      .sizes .new { font-weight: 800; }
+      .badge { font-size: .78rem; font-weight: 800; border-radius: 999px; padding: 2px 9px; }
+      .badge.good { background: var(--accent-soft); color: var(--accent-strong); }
+      .badge.bad { background: var(--warn-soft); color: var(--warn); }
+      .badge.err { background: var(--warn-soft); color: var(--danger); }
+      .factions { display: flex; gap: 8px; grid-column: 1 / -1; }
+      @media (min-width: 640px) { .factions { grid-column: auto; flex-direction: column; align-items: stretch; } }
+      .icon-btn {
+        appearance: none; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-soft);
+        border-radius: 8px; width: 2.25rem; height: 2.25rem; cursor: pointer; font-size: 1rem; line-height: 1;
+      }
+      .icon-btn:hover { color: var(--danger); border-color: var(--danger); }
+      .status { font-size: .85rem; color: var(--ink-soft); }
+      .status.working::after { content: " …"; }
+
+      .empty { text-align: center; color: var(--ink-soft); padding: 26px 10px; font-size: .95rem; }
+      .toolbar { display: none; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+      .toolbar.show { display: flex; }
+
+      footer { margin-top: 34px; color: var(--ink-soft); font-size: .85rem; text-align: center; }
+
+      /* Compare modal */
+      dialog {
+        border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink);
+        max-width: min(92vw, 760px); width: 100%; padding: 18px; box-shadow: var(--shadow);
+      }
+      dialog::backdrop { background: rgba(10, 16, 12, .55); }
+      dialog h3 { margin: 0 0 4px; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      dialog .dmeta { color: var(--ink-soft); font-size: .85rem; margin-bottom: 12px; }
+      .compare { position: relative; border-radius: 10px; overflow: hidden; background: var(--surface-2); user-select: none; touch-action: none; }
+      .compare img { display: block; width: 100%; height: auto; max-height: 62vh; object-fit: contain; background: repeating-conic-gradient(var(--surface-2) 0% 25%, var(--surface) 0% 50%) 0 0 / 22px 22px; }
+      .compare .top-img { position: absolute; inset: 0; }
+      .compare .divider {
+        position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25);
+        pointer-events: none;
+      }
+      .compare .tag {
+        position: absolute; top: 10px; font-size: .72rem; font-weight: 800; letter-spacing: .05em;
+        background: rgba(10,16,12,.72); color: #fff; padding: 3px 9px; border-radius: 999px; pointer-events: none;
+      }
+      .tag.before { left: 10px; } .tag.after { right: 10px; }
+      dialog .row { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; justify-content: flex-end; }
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <h1>Image Compressor</h1>
+      <p class="lede">Shrink JPG, PNG and WebP photos right in your browser — smaller files for WhatsApp, websites and uploads, with no quality surprise. Nothing leaves your device; the compression happens on this page.</p>
+
+      <div class="drop" id="drop" role="button" tabindex="0" aria-label="Add images to compress">
+        <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="3"/>
+          <circle cx="9" cy="9" r="2"/>
+          <path d="m21 15-4.5-4.5a1.5 1.5 0 0 0-2 0L6 19"/>
+          <path d="M12 3v4M10 5l2-2 2 2" opacity="0"/>
+        </svg>
+        <p class="big">Drop images here, or tap to browse</p>
+        <p class="small">You can also paste images from your clipboard (Ctrl / Cmd + V).</p>
+        <p class="formats">JPG · PNG · WebP · GIF · BMP · AVIF</p>
+        <input class="sr-only" type="file" id="picker" accept="image/*" multiple />
+      </div>
+
+      <section class="panel" aria-labelledby="settings-h">
+        <h2 id="settings-h">Compression settings</h2>
+        <div class="settings">
+          <div class="field">
+            <label for="quality">Quality — <span class="val mono" id="qualityVal">80%</span></label>
+            <input type="range" id="quality" min="10" max="100" step="1" value="80" />
+            <p class="hint">Lower quality = smaller file. 75–85% is the sweet spot for photos.</p>
+          </div>
+          <div class="field">
+            <label>Output format</label>
+            <div class="seg" id="formatSeg" role="group" aria-label="Output format">
+              <button type="button" data-format="jpeg" aria-pressed="true">JPEG</button>
+              <button type="button" data-format="webp" aria-pressed="false">WebP</button>
+              <button type="button" data-format="png" aria-pressed="false">PNG</button>
+              <button type="button" data-format="keep" aria-pressed="false">Keep original</button>
+            </div>
+            <p class="hint">WebP is usually 25–35% smaller than JPEG at the same quality.</p>
+          </div>
+          <div class="field">
+            <label>Max size (resize)</label>
+            <div class="seg" id="sizeSeg" role="group" aria-label="Maximum dimension">
+              <button type="button" data-size="0" aria-pressed="true">Original</button>
+              <button type="button" data-size="2048" aria-pressed="false">2048px</button>
+              <button type="button" data-size="1600" aria-pressed="false">1600px</button>
+              <button type="button" data-size="1200" aria-pressed="false">1200px</button>
+              <button type="button" data-size="800" aria-pressed="false">800px</button>
+            </div>
+            <p class="hint">Caps the longest side. Big phone photos shrink a lot at 1600px.</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="summary" id="summary" aria-live="polite">
+        <span class="stat">Original <b class="mono" id="sumOrig">0 KB</b></span>
+        <span class="stat">Compressed <b class="mono" id="sumNew">0 KB</b></span>
+        <span class="saved-pill" id="sumSaved">−0%</span>
+        <span class="spacer"></span>
+        <span class="stat" id="sumCount"></span>
+      </div>
+
+      <div class="toolbar" id="toolbar">
+        <button class="btn" id="downloadAll" type="button">Download all (.zip)</button>
+        <button class="btn ghost" id="addMore" type="button">Add more images</button>
+        <button class="btn ghost" id="clearAll" type="button">Clear all</button>
+      </div>
+
+      <div class="files" id="files"></div>
+      <div class="empty" id="emptyState">No images yet — add some above and they will be compressed instantly with the settings you picked.</div>
+
+      <footer>Files are processed locally in your browser and are never uploaded anywhere.</footer>
+    </main>
+
+    <dialog id="compareDialog" aria-labelledby="dlgName">
+      <h3 id="dlgName">Preview</h3>
+      <p class="dmeta mono" id="dlgMeta"></p>
+      <div class="compare" id="compareBox">
+        <img id="imgBefore" alt="Original image" />
+        <img id="imgAfter" class="top-img" alt="Compressed image" />
+        <div class="divider" id="divider"></div>
+        <span class="tag before">ORIGINAL</span>
+        <span class="tag after">COMPRESSED</span>
+      </div>
+      <p class="hint">Drag across the image to compare before and after.</p>
+      <div class="row">
+        <button class="btn ghost" id="dlgClose" type="button">Close</button>
+        <button class="btn" id="dlgDownload" type="button">Download compressed</button>
+      </div>
+    </dialog>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var drop = document.getElementById("drop");
+        var picker = document.getElementById("picker");
+        var filesEl = document.getElementById("files");
+        var emptyState = document.getElementById("emptyState");
+        var summaryEl = document.getElementById("summary");
+        var toolbar = document.getElementById("toolbar");
+        var qualityInput = document.getElementById("quality");
+        var qualityVal = document.getElementById("qualityVal");
+
+        var settings = { quality: 0.8, format: "jpeg", maxSize: 0 };
+        var items = []; // {id, file, name, origSize, origURL, width, height, outBlob, outURL, outName, outSize, error}
+        var nextId = 1;
+        var queue = Promise.resolve();
+
+        function fmtBytes(n) {
+          if (n == null || isNaN(n)) return "—";
+          if (n < 1024) return n + " B";
+          if (n < 1024 * 1024) return (n / 1024).toFixed(1).replace(/\.0$/, "") + " KB";
+          return (n / (1024 * 1024)).toFixed(2) + " MB";
+        }
+
+        function outExt(fmt) {
+          if (fmt === "image/jpeg") return "jpg";
+          if (fmt === "image/webp") return "webp";
+          if (fmt === "image/png") return "png";
+          return "img";
+        }
+
+        function targetFormat(file) {
+          if (settings.format === "keep") {
+            if (file.type === "image/png") return "image/png";
+            if (file.type === "image/webp") return "image/webp";
+            return "image/jpeg";
+          }
+          return "image/" + settings.format;
+        }
+
+        function loadImage(url) {
+          return new Promise(function (resolve, reject) {
+            var img = new Image();
+            img.onload = function () { resolve(img); };
+            img.onerror = reject;
+            img.src = url;
+          });
+        }
+
+        function canvasToBlob(canvas, type, q) {
+          return new Promise(function (resolve) { canvas.toBlob(resolve, type, q); });
+        }
+
+        async function compress(item) {
+          item.error = null;
+          item.outBlob = null;
+          renderItem(item);
+          try {
+            var img = await loadImage(item.origURL);
+            item.width = img.naturalWidth;
+            item.height = img.naturalHeight;
+            var scale = 1;
+            if (settings.maxSize > 0) {
+              var longest = Math.max(img.naturalWidth, img.naturalHeight);
+              if (longest > settings.maxSize) scale = settings.maxSize / longest;
+            }
+            var w = Math.max(1, Math.round(img.naturalWidth * scale));
+            var h = Math.max(1, Math.round(img.naturalHeight * scale));
+            var canvas = document.createElement("canvas");
+            canvas.width = w; canvas.height = h;
+            var ctx = canvas.getContext("2d");
+            var fmt = targetFormat(item.file);
+            if (fmt === "image/jpeg") { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); }
+            ctx.drawImage(img, 0, 0, w, h);
+            var blob = await canvasToBlob(canvas, fmt, fmt === "image/png" ? undefined : settings.quality);
+            if (!blob) throw new Error("Could not encode this image in the chosen format.");
+            if (item.outURL) URL.revokeObjectURL(item.outURL);
+            item.outBlob = blob;
+            item.outSize = blob.size;
+            item.outURL = URL.createObjectURL(blob);
+            var base = item.file.name.replace(/\.[^.]+$/, "") || "image";
+            item.outName = base + "-compressed." + outExt(fmt);
+            item.outW = w; item.outH = h;
+          } catch (e) {
+            item.error = "Could not compress this file.";
+          }
+          renderItem(item);
+          renderSummary();
+        }
+
+        function enqueue(item) {
+          queue = queue.then(function () { return compress(item); });
+          return queue;
+        }
+
+        function savingsPct(item) {
+          if (!item.outSize || !item.origSize) return null;
+          return (1 - item.outSize / item.origSize) * 100;
+        }
+
+        function renderItem(item) {
+          var el = document.getElementById("file-" + item.id);
+          if (!el) {
+            el = document.createElement("article");
+            el.className = "file";
+            el.id = "file-" + item.id;
+            el.innerHTML =
+              '<img class="thumb" alt="" />' +
+              '<div class="finfo">' +
+                '<div class="fname"></div>' +
+                '<div class="fmeta mono"></div>' +
+                '<div class="sizes"></div>' +
+              '</div>' +
+              '<div class="factions">' +
+                '<button class="btn small dl" type="button">Download</button>' +
+                '<button class="icon-btn rm" type="button" aria-label="Remove image">&times;</button>' +
+              '</div>';
+            el.querySelector(".thumb").addEventListener("click", function () { openCompare(item); });
+            el.querySelector(".dl").addEventListener("click", function () { downloadItem(item); });
+            el.querySelector(".rm").addEventListener("click", function () { removeItem(item); });
+            filesEl.appendChild(el);
+          }
+          el.querySelector(".thumb").src = item.origURL;
+          el.querySelector(".fname").textContent = item.file.name;
+          var meta = fmtBytes(item.origSize);
+          if (item.width) meta += " · " + item.width + "×" + item.height + "px";
+          el.querySelector(".fmeta").textContent = meta;
+
+          var sizes = el.querySelector(".sizes");
+          var dlBtn = el.querySelector(".dl");
+          if (item.error) {
+            sizes.innerHTML = "";
+            var b = document.createElement("span");
+            b.className = "badge err"; b.textContent = item.error;
+            sizes.appendChild(b);
+            dlBtn.disabled = true;
+          } else if (item.outBlob) {
+            var pct = savingsPct(item);
+            sizes.innerHTML =
+              '<span class="mono">' + fmtBytes(item.origSize) + '</span>' +
+              '<span class="arrow">→</span>' +
+              '<span class="new mono">' + fmtBytes(item.outSize) + '</span>' +
+              '<span class="mono" style="color:var(--ink-soft)">' + item.outW + "×" + item.outH + "px</span>";
+            var badge = document.createElement("span");
+            if (pct >= 0) { badge.className = "badge good"; badge.textContent = "−" + pct.toFixed(0) + "% smaller"; }
+            else { badge.className = "badge bad"; badge.textContent = "+" + Math.abs(pct).toFixed(0) + "% larger — try lower quality"; }
+            sizes.appendChild(badge);
+            dlBtn.disabled = false;
+          } else {
+            sizes.innerHTML = '<span class="status working">Compressing</span>';
+            dlBtn.disabled = true;
+          }
+        }
+
+        function renderSummary() {
+          var done = items.filter(function (i) { return i.outBlob; });
+          if (!items.length) {
+            summaryEl.classList.remove("show");
+            toolbar.classList.remove("show");
+            emptyState.style.display = "";
+            return;
+          }
+          emptyState.style.display = "none";
+          toolbar.classList.add("show");
+          if (!done.length) { summaryEl.classList.remove("show"); return; }
+          var orig = done.reduce(function (s, i) { return s + i.origSize; }, 0);
+          var out = done.reduce(function (s, i) { return s + i.outSize; }, 0);
+          document.getElementById("sumOrig").textContent = fmtBytes(orig);
+          document.getElementById("sumNew").textContent = fmtBytes(out);
+          var pct = orig ? (1 - out / orig) * 100 : 0;
+          var pill = document.getElementById("sumSaved");
+          pill.textContent = (pct >= 0 ? "−" : "+") + Math.abs(pct).toFixed(0) + "% total";
+          document.getElementById("sumCount").textContent = done.length + " of " + items.length + " ready";
+          summaryEl.classList.add("show");
+          document.getElementById("downloadAll").disabled = !done.length;
+        }
+
+        function downloadItem(item) {
+          if (!item.outBlob) return;
+          var a = document.createElement("a");
+          a.href = item.outURL;
+          a.download = item.outName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }
+
+        function removeItem(item) {
+          items = items.filter(function (i) { return i !== item; });
+          URL.revokeObjectURL(item.origURL);
+          if (item.outURL) URL.revokeObjectURL(item.outURL);
+          var el = document.getElementById("file-" + item.id);
+          if (el) el.remove();
+          renderSummary();
+        }
+
+        function addFiles(fileList) {
+          var added = [];
+          Array.prototype.forEach.call(fileList, function (f) {
+            if (!f.type || f.type.indexOf("image/") !== 0) return;
+            var item = {
+              id: nextId++, file: f, origSize: f.size,
+              origURL: URL.createObjectURL(f),
+              outBlob: null, outURL: null, error: null
+            };
+            items.push(item);
+            renderItem(item);
+            added.push(item);
+          });
+          added.forEach(enqueue);
+          renderSummary();
+        }
+
+        function recompressAll() {
+          items.forEach(function (item) { item.outBlob = null; renderItem(item); });
+          items.forEach(enqueue);
+          renderSummary();
+        }
+
+        /* ---- events ---- */
+        drop.addEventListener("click", function () { picker.click(); });
+        drop.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); picker.click(); }
+        });
+        picker.addEventListener("change", function () {
+          addFiles(picker.files);
+          picker.value = "";
+        });
+        ["dragenter", "dragover"].forEach(function (ev) {
+          drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("dragging"); });
+        });
+        ["dragleave", "drop"].forEach(function (ev) {
+          drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("dragging"); });
+        });
+        drop.addEventListener("drop", function (e) {
+          if (e.dataTransfer) addFiles(e.dataTransfer.files);
+        });
+        document.addEventListener("dragover", function (e) { e.preventDefault(); });
+        document.addEventListener("drop", function (e) { e.preventDefault(); });
+        document.addEventListener("paste", function (e) {
+          if (e.clipboardData && e.clipboardData.files.length) addFiles(e.clipboardData.files);
+        });
+
+        qualityInput.addEventListener("input", function () {
+          qualityVal.textContent = qualityInput.value + "%";
+        });
+        qualityInput.addEventListener("change", function () {
+          settings.quality = Number(qualityInput.value) / 100;
+          recompressAll();
+        });
+
+        function segWire(id, apply) {
+          var seg = document.getElementById(id);
+          seg.addEventListener("click", function (e) {
+            var btn = e.target.closest("button");
+            if (!btn) return;
+            seg.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
+            btn.setAttribute("aria-pressed", "true");
+            apply(btn);
+            recompressAll();
+          });
+        }
+        segWire("formatSeg", function (btn) { settings.format = btn.getAttribute("data-format"); });
+        segWire("sizeSeg", function (btn) { settings.maxSize = Number(btn.getAttribute("data-size")); });
+
+        document.getElementById("addMore").addEventListener("click", function () { picker.click(); });
+        document.getElementById("clearAll").addEventListener("click", function () {
+          items.slice().forEach(removeItem);
+          renderSummary();
+        });
+
+        document.getElementById("downloadAll").addEventListener("click", async function () {
+          var done = items.filter(function (i) { return i.outBlob; });
+          if (!done.length) return;
+          if (done.length === 1) { downloadItem(done[0]); return; }
+          if (window.JSZip) {
+            var btn = this;
+            btn.disabled = true; btn.textContent = "Preparing zip…";
+            try {
+              var zip = new JSZip();
+              var used = {};
+              done.forEach(function (item) {
+                var name = item.outName;
+                if (used[name]) { var n = name.replace(/(\.[^.]+)$/, "-" + used[name] + "$1"); used[name]++; name = n; }
+                else used[name] = 1;
+                zip.file(name, item.outBlob);
+              });
+              var blob = await zip.generateAsync({ type: "blob" });
+              var url = URL.createObjectURL(blob);
+              var a = document.createElement("a");
+              a.href = url; a.download = "compressed-images.zip";
+              document.body.appendChild(a); a.click(); a.remove();
+              setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+            } finally {
+              btn.disabled = false; btn.textContent = "Download all (.zip)";
+            }
+          } else {
+            done.forEach(function (item, idx) {
+              setTimeout(function () { downloadItem(item); }, idx * 350);
+            });
+          }
+        });
+
+        /* ---- compare dialog ---- */
+        var dialog = document.getElementById("compareDialog");
+        var compareBox = document.getElementById("compareBox");
+        var imgBefore = document.getElementById("imgBefore");
+        var imgAfter = document.getElementById("imgAfter");
+        var divider = document.getElementById("divider");
+        var currentItem = null;
+
+        function setComparePos(clientX) {
+          var rect = compareBox.getBoundingClientRect();
+          var p = (clientX - rect.left) / rect.width;
+          p = Math.max(0, Math.min(1, p));
+          imgAfter.style.clipPath = "inset(0 0 0 " + (p * 100) + "%)";
+          divider.style.left = (p * 100) + "%";
+        }
+        function openCompare(item) {
+          if (!item.outBlob) return;
+          currentItem = item;
+          document.getElementById("dlgName").textContent = item.file.name;
+          var pct = savingsPct(item);
+          document.getElementById("dlgMeta").textContent =
+            fmtBytes(item.origSize) + " → " + fmtBytes(item.outSize) +
+            (pct != null ? "  (" + (pct >= 0 ? "−" : "+") + Math.abs(pct).toFixed(0) + "%)" : "") +
+            " · " + item.outW + "×" + item.outH + "px";
+          imgBefore.src = item.origURL;
+          imgAfter.src = item.outURL;
+          imgAfter.style.clipPath = "inset(0 0 0 50%)";
+          divider.style.left = "50%";
+          if (typeof dialog.showModal === "function") dialog.showModal();
+        }
+        var draggingCompare = false;
+        compareBox.addEventListener("pointerdown", function (e) {
+          draggingCompare = true; compareBox.setPointerCapture(e.pointerId); setComparePos(e.clientX);
+        });
+        compareBox.addEventListener("pointermove", function (e) { if (draggingCompare) setComparePos(e.clientX); });
+        compareBox.addEventListener("pointerup", function () { draggingCompare = false; });
+        compareBox.addEventListener("pointercancel", function () { draggingCompare = false; });
+        document.getElementById("dlgClose").addEventListener("click", function () { dialog.close(); });
+        document.getElementById("dlgDownload").addEventListener("click", function () {
+          if (currentItem) downloadItem(currentItem);
+        });
+
+        renderSummary();
+      })();
+    </script>
+  </body>
+</html>
