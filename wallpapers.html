@@ -136,7 +136,7 @@ function loadScript(src){return new Promise(res=>{const s=document.createElement
 async function loadCat(cat){
   if(cat==='Gods'||loaded[cat])return;
   await loadScript('wallpapers-data/data-'+cat.toLowerCase()+'.js');
-  if(cat==='Anime')await loadScript('wallpapers-data/data-anime-b.js');
+  await loadScript('wallpapers-data/data-'+cat.toLowerCase()+'-b.js');
   loaded[cat]=1;}
 async function loadAll(){for(const c of cats.slice(1))await loadCat(c);}
 function thumb(w){return w.src?w.src:((WP_DATA[w.cat]||{})[w.id]||{}).t||'';}
