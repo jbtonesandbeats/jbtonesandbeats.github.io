@@ -137,6 +137,7 @@ async function loadCat(cat){
   if(loaded[cat])return;
   await loadScript('wallpapers-data/data-'+cat.toLowerCase()+'.js');
   await loadScript('wallpapers-data/data-'+cat.toLowerCase()+'-b.js');
+  await loadScript('wallpapers-data/data-'+cat.toLowerCase()+'-c.js');
   loaded[cat]=1;}
 async function loadAll(){for(const c of cats.slice(1))await loadCat(c);}
 function thumb(w){return w.src?w.src:((WP_DATA[w.cat]||{})[w.id]||{}).t||'';}
