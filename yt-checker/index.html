@@ -102,6 +102,11 @@ footer{color:var(--muted);text-align:center;margin-top:36px;font-size:13px;line-
       </div>
 
       <div class="section">
+        <h3>Evidence — recent videos ad check</h3>
+        <p id="evidence">Checking recent videos for scheduled ad breaks…</p>
+      </div>
+
+      <div class="section">
         <h3>Earnings estimate (rough)</h3>
         <div class="rpm">
           <span>RPM $<b id="rpmVal">2.00</b> / 1,000 views</span>
@@ -122,7 +127,7 @@ footer{color:var(--muted);text-align:center;margin-top:36px;font-size:13px;line-
     <ul>
       <li><b>Under 500 subscribers</b> — cannot be in the Partner Program yet. Not monetized.</li>
       <li><b>500–999</b> — fan funding tier possible (memberships, Super Chat), but no ad revenue share yet.</li>
-      <li><b>1,000+</b> — subscriber bar for ad revenue is met. The channel <i>can</i> be monetized; confirming needs watch hours + YouTube's review, which are private.</li>
+      <li><b>1,000+</b> — subscriber bar met, but that alone does not mean monetized: the channel may never have applied, or monetization may be suspended. So we also check recent videos for <b>scheduled ad breaks</b> in the player data — the same signal other checkers use. Ads scheduled on most recent long videos = likely monetized; on none = likely <b>not</b> monetized, whatever the subscriber count.</li>
       <li>Ads on a video don't prove the creator is paid — YouTube also runs ads on non-partner channels and keeps that money, and claimed content pays the rights holder.</li>
       <li>Public clues of real Partner status: a <b>Join</b> button, members-only videos, Super Thanks, or a Store tab.</li>
     </ul>
@@ -254,11 +259,60 @@ async function fetchChannel(p){
   for(const fn of tries){try{return await fn(p);}catch(e){last=e;if(/not found/.test(e.message)&&fn===viaSocialCounts)throw e;}}
   throw last||new Error('failed');
 }
-function verdict(c){
+// --- Ad-break signal (how YTKits-style checkers tell a suspended /
+// never-applied channel from a monetized one) ---
+// A monetized video's watch page carries an "adPlacements" block in the
+// player data (ad breaks scheduled for the creator). A suspended or
+// non-partner channel's videos normally have none. Verified 30 Dec 2026:
+// Jb Tones (YPP suspended) video = 0 adPlacements; monetized video = present.
+// YouTube blocks direct browser fetch (CORS), so watch pages are read via
+// public CORS proxies; if every proxy fails the signal is "unknown" and the
+// verdict falls back to subscribers only, labelled as such.
+const PROXIES=[
+  u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
+  u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u),
+  u=>'https://api.cors.lol/?url='+encodeURIComponent(u),
+  u=>'https://cors.eu.org/'+u,
+];
+async function fetchText(url,ms=14000){
+  const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.text();}
+  finally{clearTimeout(t);}
+}
+async function videoHasAds(videoId){
+  const watch='https://www.youtube.com/watch?v='+videoId;
+  for(const px of PROXIES){
+    try{
+      const html=await fetchText(px(watch));
+      if(html.length<50000)continue; // block/error page, not a watch page
+      return html.includes('adPlacements');
+    }catch(e){}
+  }
+  return null; // unknown
+}
+async function adSignal(channelId){
+  // recent long videos via Invidious (CORS *)
+  let vids=[];
+  try{
+    const d=await getJSON('https://yt.chocolatemoo53.com/api/v1/channels/'+channelId+'/videos',12000);
+    vids=(d.videos||[]).filter(v=>v.videoId&&(v.lengthSeconds||0)>60).slice(0,3);
+    if(!vids.length)vids=(d.videos||[]).filter(v=>v.videoId).slice(0,3);
+  }catch(e){}
+  if(!vids.length)return{checked:0,withAds:0,unknown:true};
+  const results=await Promise.all(vids.map(async v=>({title:v.title,ads:await videoHasAds(v.videoId)})));
+  const known=results.filter(r=>r.ads!==null);
+  return{checked:known.length,withAds:known.filter(r=>r.ads).length,results,unknown:known.length===0};
+}
+function verdict(c,ads){
   if(c.subs==null)return{cls:'v-grey',head:'⚪ Subscriber count hidden',body:'The owner hides the count, so eligibility cannot be judged from public data. Look for a Join button or Store tab on the channel page.'};
   if(c.subs<500)return{cls:'v-red',head:'🔴 Not monetized',body:`${fmt(c.subs)} subscribers — below the 500 minimum for even the fan-funding tier. Needs ${fmt(500-c.subs)} more subscribers to reach tier 1, ${fmt(1000-c.subs)} for ad revenue.`};
   if(c.subs<1000)return{cls:'v-amber',head:'🟡 Fan funding tier only',body:`${fmt(c.subs)} subscribers — eligible for memberships / Super Chat tier (with 3,000 watch hours or 3M Shorts views), but ad revenue needs 1,000 subscribers: ${fmt(1000-c.subs)} to go.`};
-  return{cls:'v-green',head:'🟢 Possibly monetized — subscriber bar met',body:`${fmt(c.subs)} subscribers clears the 1,000 bar for ad revenue. Full confirmation needs 4,000 watch hours / 10M Shorts views plus YouTube's review — private data only the owner sees. Check the channel page for a Join button as a public Partner clue.`};
+  if(ads&&!ads.unknown&&ads.checked>=2){
+    if(ads.withAds===0)return{cls:'v-red',head:'🔴 Likely NOT monetized',body:`${fmt(c.subs)} subscribers clears the 1,000 bar, but none of the ${ads.checked} recent videos checked has ad breaks scheduled. That is the pattern of a channel that never joined the Partner Program, or whose monetization is suspended/removed. Subscriber count alone cannot show this — the ad check can.`};
+    if(ads.withAds>=Math.ceil(ads.checked/2))return{cls:'v-green',head:'🟢 Likely monetized',body:`${fmt(c.subs)} subscribers and ad breaks are scheduled on ${ads.withAds} of ${ads.checked} recent videos checked — strong public evidence the channel earns from ads. (On claimed/reused content that revenue can go to the rights holder instead.)`};
+    return{cls:'v-amber',head:'🟡 Limited / mixed ads',body:`Ad breaks found on only ${ads.withAds} of ${ads.checked} recent videos. Some videos may be limited-ads, claimed, made-for-kids or age-restricted.`};
+  }
+  return{cls:'v-amber',head:'🟡 Subscriber bar met — monetization unconfirmed',body:`${fmt(c.subs)} subscribers clears the 1,000 bar, but the ad-break check could not run right now, so we cannot tell whether the channel actually joined the Partner Program or is suspended. Try again in a minute.`};
 }
 function render(c){
   current=c;
@@ -280,6 +334,19 @@ function render(c){
   $('gap500').textContent=c.subs==null?'Unknown':c.subs>=500?'✅ Reached':fmt(500-c.subs)+' subscribers to go';
   $('gap1000').textContent=c.subs==null?'Unknown':c.subs>=1000?'✅ Reached':fmt(1000-c.subs)+' subscribers to go';
   $('openChan').href='https://www.youtube.com/channel/'+c.channelId;
+  $('evidence').textContent='Checking recent videos for scheduled ad breaks…';
+  adSignal(c.channelId).then(ads=>{
+    if(current!==c)return;
+    c.ads=ads;
+    const v2=verdict(c,ads);
+    const vd2=$('verdict');vd2.className='verdict '+v2.cls;
+    vd2.innerHTML='';vd2.append(document.createTextNode(v2.head));
+    const sm2=document.createElement('small');sm2.textContent=v2.body;vd2.append(sm2);
+    $('evidence').textContent=ads.unknown
+      ?'Ad check could not run (public proxies busy) — verdict above is subscriber-based only, treat as unconfirmed.'
+      :(ads.results||[]).map(r=>(r.ads===null?'❓':r.ads?'✅ ads scheduled':'❌ no ads scheduled')+' — '+r.title).join('\n');
+    $('evidence').style.whiteSpace='pre-line';
+  });
   updateEarn();
   saveHistory(c);
 }
@@ -325,7 +392,7 @@ $('q').addEventListener('keydown',e=>{if(e.key==='Enter')check();});
 document.querySelectorAll('.chip[data-q]').forEach(ch=>ch.onclick=()=>{$('q').value=ch.dataset.q;check();});
 $('copyBtn').onclick=async()=>{
   if(!current)return;
-  const v=verdict(current);
+  const v=verdict(current,current.ads);
   const text=`${current.title} (${current.handle||current.channelId})\n${v.head}\nSubscribers: ${fmt(current.subs)} · Views: ${fmt(current.views)} · Videos: ${fmt(current.videos)}\n${v.body}`;
   try{await navigator.clipboard.writeText(text);$('copyBtn').textContent='Copied ✓';setTimeout(()=>$('copyBtn').textContent='Copy report',1500);}catch(e){}
 };
