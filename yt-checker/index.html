@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YouTube Monetization Checker — Is This Channel Monetized?</title>
+<meta name="description" content="Free YouTube monetization checker. Paste any channel or video link to see Partner Program eligibility, subscriber gap and earnings estimate. No login.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0f0f12;--card:#1a1a20;--card2:#22222b;--text:#f5f5f7;--muted:#a7a7b3;--red:#ff0033;--green:#22c55e;--amber:#f59e0b;--border:#2e2e38}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(900px 500px at 50% -100px,#3a0a14,var(--bg));color:var(--text);min-height:100vh}
+.wrap{max-width:920px;margin:0 auto;padding:28px 18px 60px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+.logo .play{background:var(--red);width:38px;height:27px;border-radius:7px;display:grid;place-items:center;color:#fff;font-size:13px}
+h1{font-size:clamp(30px,5.5vw,50px);line-height:1.08;text-align:center;margin:44px 0 12px}
+h1 span{color:var(--red)}
+.sub{text-align:center;color:var(--muted);max-width:640px;margin:0 auto 28px;line-height:1.55}
+.box{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.row{display:flex;gap:10px}
+input[type=text]{flex:1;background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:15px 16px;color:var(--text);font-size:16px;outline:none;min-width:0}
+input[type=text]:focus{border-color:var(--red)}
+button{background:var(--red);color:#fff;border:0;border-radius:12px;padding:15px 26px;font-size:16px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+button.ghost{background:var(--card2);border:1px solid var(--border);color:var(--text);padding:10px 14px;font-size:14px}
+.examples{margin-top:14px;color:var(--muted);font-size:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{background:var(--card2);border:1px solid var(--border);color:var(--text);padding:7px 12px;border-radius:999px;font-size:13px;cursor:pointer}
+details{margin-top:16px;color:var(--muted);font-size:14px}
+details input{width:100%;margin-top:10px}
+.status{margin-top:16px;color:var(--muted);min-height:22px;text-align:center}
+.result{display:none;margin-top:22px}
+.chan{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.chan img{width:84px;height:84px;border-radius:50%;object-fit:cover;background:var(--card2)}
+.chan h2{font-size:26px}
+.chan .handle{color:var(--muted);margin-top:3px}
+.verdict{margin-top:18px;border-radius:14px;padding:18px;font-size:20px;font-weight:800}
+.verdict small{display:block;font-size:14px;font-weight:500;margin-top:6px;line-height:1.5;opacity:.92}
+.v-green{background:rgba(34,197,94,.14);border:1px solid var(--green);color:#86efac}
+.v-amber{background:rgba(245,158,11,.13);border:1px solid var(--amber);color:#fcd34d}
+.v-red{background:rgba(255,0,51,.12);border:1px solid var(--red);color:#fda4af}
+.v-grey{background:var(--card2);border:1px solid var(--border);color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px}
+.stat{background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:16px}
+.stat b{font-size:22px;display:block}
+.stat span{color:var(--muted);font-size:13px}
+.bar{height:12px;background:var(--card2);border-radius:999px;overflow:hidden;margin:8px 0 4px;border:1px solid var(--border)}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff0033,#ff7a18);width:0;transition:width .6s}
+.section{margin-top:22px}
+.section h3{margin-bottom:8px}
+.section p,.section li{color:var(--muted);line-height:1.6}
+ul{padding-left:20px}
+.rpm{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px}
+input[type=range]{flex:1;min-width:160px;accent-color:var(--red)}
+.actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.history{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+footer{color:var(--muted);text-align:center;margin-top:36px;font-size:13px;line-height:1.6}
+@media(max-width:560px){.row{flex-direction:column}button{width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo"><span class="play">▶</span> YT Monetization Checker</div>
+  <h1>Is this channel <span>monetized?</span></h1>
+  <p class="sub">Paste any public channel link, video link, @handle or channel ID. We read its public data and check it against YouTube Partner Program thresholds — free, no login.</p>
+
+  <div class="box">
+    <div class="row">
+      <input id="q" type="text" placeholder="youtube.com/@handle, video link, or UC… channel ID" autocomplete="off">
+      <button id="go">Check</button>
+    </div>
+    <div class="examples">Try:
+      <span class="chip" data-q="@MrBeast">@MrBeast</span>
+      <span class="chip" data-q="@DoseviaOfficial">@DoseviaOfficial</span>
+      <span class="chip" data-q="@GoluKidsSongsOfficial">@GoluKidsSongsOfficial</span>
+    </div>
+    <details>
+      <summary>Optional: use your own YouTube Data API key (most reliable, stays in your browser)</summary>
+      <input id="apikey" type="text" placeholder="Paste YouTube Data API v3 key — saved only on this device">
+      <p style="margin-top:8px">Without a key the checker uses free public data sources. With a free key from Google Cloud Console, results come straight from YouTube.</p>
+    </details>
+    <div class="status" id="status"></div>
+
+    <div class="result" id="result">
+      <div class="chan">
+        <img id="avatar" alt="">
+        <div>
+          <h2 id="title"></h2>
+          <div class="handle" id="handle"></div>
+        </div>
+      </div>
+      <div class="verdict" id="verdict"></div>
+      <div class="grid" id="stats"></div>
+
+      <div class="section">
+        <h3>Partner Program progress</h3>
+        <p>Fan funding tier — 500 subscribers</p>
+        <div class="bar"><i id="bar500"></i></div>
+        <p id="gap500"></p>
+        <p style="margin-top:12px">Ad revenue tier — 1,000 subscribers</p>
+        <div class="bar"><i id="bar1000"></i></div>
+        <p id="gap1000"></p>
+        <p style="margin-top:10px">Subscribers are only half the bar. Ad revenue also needs 4,000 public watch hours in 12 months or 10M Shorts views in 90 days — watch hours are private, only the owner sees them in YouTube Studio → Earn.</p>
+      </div>
+
+      <div class="section">
+        <h3>Earnings estimate (rough)</h3>
+        <div class="rpm">
+          <span>RPM $<b id="rpmVal">2.00</b> / 1,000 views</span>
+          <input type="range" id="rpm" min="0.2" max="20" step="0.1" value="2">
+        </div>
+        <p id="earn"></p>
+      </div>
+
+      <div class="actions">
+        <button class="ghost" id="copyBtn">Copy report</button>
+        <a id="openChan" target="_blank" rel="noopener"><button class="ghost" type="button">Open channel ↗</button></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="box section" style="margin-top:22px">
+    <h3>How to read the result</h3>
+    <ul>
+      <li><b>Under 500 subscribers</b> — cannot be in the Partner Program yet. Not monetized.</li>
+      <li><b>500–999</b> — fan funding tier possible (memberships, Super Chat), but no ad revenue share yet.</li>
+      <li><b>1,000+</b> — subscriber bar for ad revenue is met. The channel <i>can</i> be monetized; confirming needs watch hours + YouTube's review, which are private.</li>
+      <li>Ads on a video don't prove the creator is paid — YouTube also runs ads on non-partner channels and keeps that money, and claimed content pays the rights holder.</li>
+      <li>Public clues of real Partner status: a <b>Join</b> button, members-only videos, Super Thanks, or a Store tab.</li>
+    </ul>
+  </div>
+
+  <div class="box section" id="histBox" style="display:none">
+    <h3>Recent checks</h3>
+    <div class="history" id="history"></div>
+  </div>
+
+  <footer>Estimate from public data only. Official status lives in the owner's YouTube Studio.<br>Not affiliated with YouTube or Google.</footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const fmt=n=>n==null?'—':Number(n).toLocaleString('en-IN');
+const compact=n=>n==null?'—':new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:2}).format(n);
+let current=null;
+
+const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+$('apikey').value=store.get('yt_api_key')||'';
+$('apikey').addEventListener('change',e=>store.set('yt_api_key',e.target.value.trim()));
+
+function parseInput(raw){
+  const s=raw.trim();
+  let m;
+  if(m=s.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/))return{type:'video',id:m[1]};
+  if(m=s.match(/youtube\.com\/channel\/(UC[\w-]{22})/))return{type:'channel',id:m[1]};
+  if(m=s.match(/youtube\.com\/@([\w.\-]+)/))return{type:'handle',id:'@'+m[1]};
+  if(/^UC[\w-]{22}$/.test(s))return{type:'channel',id:s};
+  if(/^@?[\w.\-]+$/.test(s))return{type:'handle',id:s.startsWith('@')?s:'@'+s};
+  if(m=s.match(/youtube\.com\/(?:c\/|user\/)([\w.\-]+)/))return{type:'handle',id:'@'+m[1]};
+  return null;
+}
+async function getJSON(url,ms=12000){
+  const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json();}
+  finally{clearTimeout(t);}
+}
+const INVIDIOUS=['https://yt.chocolatemoo53.com'];
+
+async function socialCounts(id){
+  const d=await getJSON('https://api.socialcounts.org/youtube-live-subscriber-count/'+id,10000);
+  const a=d.counters?.api||d.counters?.estimation;if(!a)throw new Error('no stats');
+  return{subs:a.subscriberCount,views:a.viewCount,videos:a.videoCount};
+}
+// Primary source: SocialCounts (CORS *, fast on mobile, no key).
+// Old flow depended on a single Invidious mirror which fails/times out
+// from some networks (seen on phone 30 Dec) — now it is only a fallback.
+async function viaSocialCounts(p){
+  if(p.type==='video'){
+    const o=await getJSON('https://noembed.com/embed?url='+encodeURIComponent('https://www.youtube.com/watch?v='+p.id),10000);
+    if(!o.author_url)throw new Error('video not found');
+    const q=parseInput(o.author_url);
+    if(!q)throw new Error('video channel not found');
+    return viaSocialCounts(q);
+  }
+  const query=p.type==='channel'?p.id:p.id.replace(/^@/,'');
+  let items=null,last;
+  for(let i=0;i<3&&!items;i++){
+    try{const d=await getJSON('https://api.socialcounts.org/youtube-live-subscriber-count/search/'+encodeURIComponent(query),15000);items=d.items||[];}
+    catch(e){last=e;await new Promise(r=>setTimeout(r,800*(i+1)));}
+  }
+  if(!items)throw last||new Error('search failed');
+  let hit=null;
+  if(p.type==='channel')hit=items.find(x=>x.id===p.id)||items[0];
+  else hit=items.find(x=>(x.handle||'').toLowerCase()===p.id.toLowerCase());
+  if(!hit)throw new Error('channel not found — check the handle');
+  let stats=null;
+  try{stats=await socialCounts(hit.id);}catch(e){}
+  return{channelId:hit.id,title:hit.title,handle:hit.handle||p.id,
+    avatar:(hit.pfp||'').replace('=s88-','=s176-'),
+    country:'',created:'',
+    subs:stats?stats.subs:(hit.subscriberCount??null),
+    views:stats?stats.views:null,
+    videos:stats?stats.videos:null,
+    source:'public data'};
+}
+async function viaOfficial(p){
+  const key=$('apikey').value.trim();if(!key)throw new Error('no key');
+  const base='https://www.googleapis.com/youtube/v3/';
+  let channelId=p.type==='channel'?p.id:null;
+  if(p.type==='video'){
+    const v=await getJSON(base+'videos?part=snippet&id='+p.id+'&key='+key);
+    if(!v.items?.length)throw new Error('video not found');
+    channelId=v.items[0].snippet.channelId;
+  }
+  const param=p.type==='handle'?'forHandle='+encodeURIComponent(p.id):'id='+channelId;
+  const d=await getJSON(base+'channels?part=snippet,statistics&'+param+'&key='+key);
+  const c=d.items?.[0];if(!c)throw new Error('channel not found');
+  return{channelId:c.id,title:c.snippet.title,handle:c.snippet.customUrl||'',avatar:c.snippet.thumbnails?.high?.url||c.snippet.thumbnails?.default?.url,
+    country:c.snippet.country||'',created:c.snippet.publishedAt,
+    subs:c.statistics.hiddenSubscriberCount?null:+c.statistics.subscriberCount,
+    views:+c.statistics.viewCount,videos:+c.statistics.videoCount,source:'YouTube Data API'};
+}
+async function viaInvidious(p){
+  let last;
+  for(const host of INVIDIOUS){
+    try{
+      let id=p.type==='channel'?p.id:null;
+      if(p.type==='handle'){
+        const r=await getJSON(host+'/api/v1/resolveurl?url='+encodeURIComponent('https://www.youtube.com/'+p.id),8000);
+        id=r.ucid||r.browseId;
+      }else if(p.type==='video'){
+        const v=await getJSON(host+'/api/v1/videos/'+p.id,10000);
+        id=v.authorId;
+      }
+      if(!id)throw new Error('could not resolve');
+      const d=await getJSON(host+'/api/v1/channels/'+id,10000);
+      if(!d.author)throw new Error('channel not found');
+      let stats=null;
+      try{stats=await socialCounts(id);}catch(e){}
+      return{channelId:id,title:d.author,
+        handle:d.authorHandle||(p.type==='handle'?p.id:''),
+        avatar:(d.authorThumbnails||[]).slice(-1)[0]?.url,
+        country:d.country||'',
+        created:d.joined?new Date(d.joined*1000).toISOString():'',
+        subs:stats?stats.subs:(d.subCount??null),
+        views:stats?stats.views:(d.totalViews||null),
+        videos:stats?stats.videos:(d.videoCount??null),
+        source:'public data'};
+    }catch(e){last=e;}
+  }
+  throw last||new Error('mirror busy');
+}
+async function fetchChannel(p){
+  const tries=$('apikey').value.trim()?[viaOfficial,viaSocialCounts,viaInvidious]:[viaSocialCounts,viaInvidious];
+  let last;
+  for(const fn of tries){try{return await fn(p);}catch(e){last=e;if(/not found/.test(e.message)&&fn===viaSocialCounts)throw e;}}
+  throw last||new Error('failed');
+}
+function verdict(c){
+  if(c.subs==null)return{cls:'v-grey',head:'⚪ Subscriber count hidden',body:'The owner hides the count, so eligibility cannot be judged from public data. Look for a Join button or Store tab on the channel page.'};
+  if(c.subs<500)return{cls:'v-red',head:'🔴 Not monetized',body:`${fmt(c.subs)} subscribers — below the 500 minimum for even the fan-funding tier. Needs ${fmt(500-c.subs)} more subscribers to reach tier 1, ${fmt(1000-c.subs)} for ad revenue.`};
+  if(c.subs<1000)return{cls:'v-amber',head:'🟡 Fan funding tier only',body:`${fmt(c.subs)} subscribers — eligible for memberships / Super Chat tier (with 3,000 watch hours or 3M Shorts views), but ad revenue needs 1,000 subscribers: ${fmt(1000-c.subs)} to go.`};
+  return{cls:'v-green',head:'🟢 Possibly monetized — subscriber bar met',body:`${fmt(c.subs)} subscribers clears the 1,000 bar for ad revenue. Full confirmation needs 4,000 watch hours / 10M Shorts views plus YouTube's review — private data only the owner sees. Check the channel page for a Join button as a public Partner clue.`};
+}
+function render(c){
+  current=c;
+  $('result').style.display='block';
+  $('avatar').src=c.avatar||'';
+  $('title').textContent=c.title;
+  $('handle').textContent=[c.handle,c.country, c.created?('joined '+new Date(c.created).toLocaleDateString('en-IN',{month:'short',year:'numeric'})):'','via '+c.source].filter(Boolean).join(' · ');
+  const v=verdict(c);
+  const vd=$('verdict');vd.className='verdict '+v.cls;
+  vd.innerHTML='';vd.append(document.createTextNode(v.head));
+  const sm=document.createElement('small');sm.textContent=v.body;vd.append(sm);
+  $('stats').innerHTML=[
+    [compact(c.subs),'Subscribers'],[compact(c.views),'Total views'],
+    [compact(c.videos),'Videos'],
+    [c.views&&c.videos?compact(Math.round(c.views/c.videos)):'—','Avg views / video']
+  ].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+  const pct=t=>c.subs==null?0:Math.min(100,c.subs/t*100);
+  $('bar500').style.width=pct(500)+'%';$('bar1000').style.width=pct(1000)+'%';
+  $('gap500').textContent=c.subs==null?'Unknown':c.subs>=500?'✅ Reached':fmt(500-c.subs)+' subscribers to go';
+  $('gap1000').textContent=c.subs==null?'Unknown':c.subs>=1000?'✅ Reached':fmt(1000-c.subs)+' subscribers to go';
+  $('openChan').href='https://www.youtube.com/channel/'+c.channelId;
+  updateEarn();
+  saveHistory(c);
+}
+function updateEarn(){
+  const rpm=+$('rpm').value;$('rpmVal').textContent=rpm.toFixed(2);
+  if(!current)return;
+  if(!current.views){$('earn').textContent='Not enough public data for an estimate on this channel.';return;}
+  if(!current.created){const per100k=100*rpm;$('earn').textContent=`At this RPM, every 100,000 views ≈ $${per100k.toLocaleString('en',{maximumFractionDigits:0})} if monetized. Lifetime views ${compact(current.views)} would be roughly $${Math.round(current.views/1000*rpm).toLocaleString('en')} in total. Real earnings swing with niche, audience country and season — ballpark only.`;return;}
+  const months=Math.max(1,(Date.now()-new Date(current.created))/2629800000);
+  const monthlyViews=current.views/months;
+  const est=monthlyViews/1000*rpm;
+  $('earn').textContent=`Lifetime average ≈ ${compact(Math.round(monthlyViews))} views/month → roughly $${est.toLocaleString('en',{maximumFractionDigits:0})}/month at this RPM, if monetized. Real earnings swing with niche, audience country and season — this is a ballpark, not a payout.`;
+}
+$('rpm').addEventListener('input',updateEarn);
+
+function saveHistory(c){
+  let h=[];try{h=JSON.parse(store.get('yt_checks')||'[]');}catch(e){}
+  h=h.filter(x=>x.channelId!==c.channelId);
+  h.unshift({channelId:c.channelId,title:c.title,handle:c.handle||c.channelId});
+  h=h.slice(0,8);store.set('yt_checks',JSON.stringify(h));renderHistory();
+}
+function renderHistory(){
+  let h=[];try{h=JSON.parse(store.get('yt_checks')||'[]');}catch(e){}
+  $('histBox').style.display=h.length?'block':'none';
+  $('history').innerHTML='';
+  h.forEach(x=>{const s=document.createElement('span');s.className='chip';s.textContent=x.title;
+    s.onclick=()=>{$('q').value=x.handle;check();};$('history').append(s);});
+}
+async function check(){
+  const p=parseInput($('q').value);
+  if(!p){$('status').textContent='Paste a valid channel link, video link, @handle or UC… ID.';return;}
+  $('go').disabled=true;$('status').textContent='Checking public data…';
+  try{
+    const c=await fetchChannel(p);
+    $('status').textContent='';
+    render(c);
+  }catch(e){
+    $('status').textContent=/not found/.test(e.message)?'Channel not found — check the link/handle spelling and try again.':'Could not fetch that channel right now — check your internet and try again in a minute.';
+  }finally{$('go').disabled=false;}
+}
+$('go').onclick=check;
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')check();});
+document.querySelectorAll('.chip[data-q]').forEach(ch=>ch.onclick=()=>{$('q').value=ch.dataset.q;check();});
+$('copyBtn').onclick=async()=>{
+  if(!current)return;
+  const v=verdict(current);
+  const text=`${current.title} (${current.handle||current.channelId})\n${v.head}\nSubscribers: ${fmt(current.subs)} · Views: ${fmt(current.views)} · Videos: ${fmt(current.videos)}\n${v.body}`;
+  try{await navigator.clipboard.writeText(text);$('copyBtn').textContent='Copied ✓';setTimeout(()=>$('copyBtn').textContent='Copy report',1500);}catch(e){}
+};
+renderHistory();
+</script>
+</body>
+</html>
