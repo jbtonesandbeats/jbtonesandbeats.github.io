@@ -3,8 +3,33 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>YouTube Monetization Checker — Is This Channel Monetized?</title>
-<meta name="description" content="Free YouTube monetization checker. Paste any channel or video link to see Partner Program eligibility, subscriber gap and earnings estimate. No login.">
+<title>YouTube Monetization Checker — Is This Channel Monetized? Free Tool</title>
+<meta name="description" content="Free YouTube monetization checker: paste any channel or video link to check if it is monetized, Partner Program eligibility, subscriber gap, ad-break evidence and earnings estimate. No login.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://jbtonesandbeats.github.io/yt-checker/">
+<meta name="theme-color" content="#0f0f12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff0033'/%3E%3Cpath d='M26 20l20 12-20 12z' fill='white'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="YT Monetization Checker">
+<meta property="og:title" content="YouTube Monetization Checker — Is This Channel Monetized?">
+<meta property="og:description" content="Paste any YouTube channel or video link and check monetization status, Partner Program eligibility and earnings estimate — free, no login.">
+<meta property="og:url" content="https://jbtonesandbeats.github.io/yt-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="YouTube Monetization Checker — Is This Channel Monetized?">
+<meta name="twitter:description" content="Free tool to check if a YouTube channel is monetized, with ad-break evidence and Partner Program progress.">
+<!-- Search Console: Devesh verification code de to yaha meta tag lagega:
+<meta name="google-site-verification" content="PASTE_CODE_HERE"> -->
+<!-- AdSense: approval ke baad publisher code yaha lagega (ca-pub-XXXX). Fake ID kabhi nahi. -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"YouTube Monetization Checker","url":"https://jbtonesandbeats.github.io/yt-checker/","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Free tool to check whether a YouTube channel is monetized using public data: subscriber thresholds, scheduled ad-break evidence and earnings estimate."}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"How do I check if a YouTube channel is monetized?","acceptedAnswer":{"@type":"Answer","text":"Paste the channel link, video link or @handle into this checker. It reads public data, checks the 500 and 1,000 subscriber Partner Program thresholds, and looks for scheduled ad breaks on recent videos — the strongest public signal of monetization."}},
+{"@type":"Question","name":"How many subscribers do you need to monetize on YouTube?","acceptedAnswer":{"@type":"Answer","text":"500 subscribers for the fan-funding tier (memberships, Super Chat) with 3,000 watch hours or 3M Shorts views, and 1,000 subscribers plus 4,000 public watch hours in 12 months or 10M Shorts views in 90 days for ad revenue."}},
+{"@type":"Question","name":"Can a channel with 1,000+ subscribers still not be monetized?","acceptedAnswer":{"@type":"Answer","text":"Yes. The owner may never have applied, or monetization may be suspended or removed. Subscriber count alone cannot show this, which is why this checker also tests recent videos for scheduled ad breaks."}},
+{"@type":"Question","name":"Is this checker free?","acceptedAnswer":{"@type":"Answer","text":"Yes, it is completely free and needs no login."}}]}
+</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0f0f12;--card:#1a1a20;--card2:#22222b;--text:#f5f5f7;--muted:#a7a7b3;--red:#ff0033;--green:#22c55e;--amber:#f59e0b;--border:#2e2e38}
@@ -138,7 +163,19 @@ footer{color:var(--muted);text-align:center;margin-top:36px;font-size:13px;line-
     <div class="history" id="history"></div>
   </div>
 
-  <footer>Estimate from public data only. Official status lives in the owner's YouTube Studio.<br>Not affiliated with YouTube or Google.</footer>
+  <!-- AdSense slot 1: approval ke baad yaha ad unit code lagega -->
+  <div class="box section" style="margin-top:22px">
+    <h3>How to check if a YouTube channel is monetized</h3>
+    <p>Paste any channel link, video link, @handle or channel ID above and press Check. The tool reads public data, measures the channel against the YouTube Partner Program thresholds (500 subscribers for fan funding, 1,000 for ad revenue), and checks recent long videos for scheduled ad breaks — the strongest public signal that a channel actually earns from ads. A big channel with no ad breaks on any recent video has usually never joined the Partner Program, or its monetization is suspended.</p>
+    <h3 style="margin-top:18px">Frequently asked questions</h3>
+    <p><b>How many subscribers do you need to monetize?</b><br>500 for the fan-funding tier (with 3,000 watch hours or 3M Shorts views) and 1,000 plus 4,000 public watch hours in 12 months — or 10M Shorts views in 90 days — for ad revenue.</p>
+    <p style="margin-top:10px"><b>Can a channel with 1,000+ subscribers still not be monetized?</b><br>Yes — the owner may never have applied, or monetization may be suspended. That is exactly what the ad-break evidence check catches.</p>
+    <p style="margin-top:10px"><b>Do ads on a video prove the creator is paid?</b><br>No. YouTube also runs ads on non-partner channels and keeps that money, and on claimed content the revenue goes to the rights holder.</p>
+    <p style="margin-top:10px"><b>Is this tool free?</b><br>Yes — free, no login, works on phone and computer.</p>
+  </div>
+  <!-- AdSense slot 2: approval ke baad yaha ad unit code lagega -->
+
+  <footer>Estimate from public data only. Official status lives in the owner's YouTube Studio.<br>Not affiliated with YouTube or Google.<br><a href="privacy.html" style="color:var(--muted)">Privacy Policy</a> · <a href="https://jbtonesandbeats.github.io/" style="color:var(--muted)">JB Tones and Beats</a></footer>
 </div>
 
 <script>
